@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1d1450">
+  <meta name="description" content="סורה דאש – ריצת השמיים: ראנר אינסופי על גשר אור בין העננים.">
+  <title>סורה דאש – ריצת השמיים</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="אזור המשחק"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-score"><span id="hud-score">0</span><small>נקודות</small></div>
+    <div class="hud-stats">
+      <span>📏 <b id="hud-distance">0</b> מ׳</span>
+      <span>🪙 <b id="hud-coins">0</b></span>
+    </div>
+    <button id="btn-pause" class="icon-btn" aria-label="עצירה">⏸</button>
+  </div>
+
+  <!-- מסך פתיחה -->
+  <section id="screen-start" class="screen" data-screen>
+    <div class="panel">
+      <h1 class="logo">סורה דאש<span>ריצת השמיים</span></h1>
+      <canvas id="hero-canvas" class="hero" width="360" height="150" aria-hidden="true"></canvas>
+      <p class="lead">רוצים על גשר אור בין העננים, מתחמקים ממכשולים ואוספים מטבעות. כמה רחוק תגיעו?</p>
+      <div class="howto">
+        <div>
+          <h3>⌨️ מחשב</h3>
+          <ul>
+            <li><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> – החלפת מסלול</li>
+            <li><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>רווח</kbd> – קפיצה</li>
+            <li><kbd>↓</kbd> / <kbd>S</kbd> – החלקה</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> – עצירה</li>
+          </ul>
+        </div>
+        <div>
+          <h3>📱 נייד</h3>
+          <ul>
+            <li>החלקה ימינה / שמאלה – מסלול</li>
+            <li>החלקה למעלה – קפיצה</li>
+            <li>החלקה למטה – החלקה</li>
+          </ul>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="sw sw-low"></i> גדר נמוכה – לקפוץ</span>
+        <span><i class="sw sw-high"></i> באנר גבוה – להחליק</span>
+        <span><i class="sw sw-block"></i> מונולית – לעקוף</span>
+        <span>🪙 מטבע = 10 נק׳ · מטר = 1 נק׳</span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" data-go="nick">▶ שחק</button>
+        <button class="btn" data-go="board">🏆 לוח מובילים</button>
+      </div>
+      <p class="status" id="net-status">מתחבר…</p>
+    </div>
+  </section>
+
+  <!-- כינוי -->
+  <section id="screen-nick" class="screen" data-screen hidden>
+    <form class="panel narrow" id="nick-form" novalidate>
+      <h2>איך לקרוא לך?</h2>
+      <p class="muted">רק כינוי – בלי אימייל ובלי פרטים אישיים. הכינוי יופיע בלוח המובילים.</p>
+      <input id="nick-input" type="text" maxlength="16" autocomplete="off" spellcheck="false"
+             placeholder="כינוי (2–16 תווים)" aria-label="כינוי">
+      <p class="error" id="nick-error" role="alert"></p>
+      <div class="actions">
+        <button class="btn primary" type="submit">המשך</button>
+        <button class="btn" type="button" data-go="start">חזרה</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- בחירת דמות -->
+  <section id="screen-select" class="screen" data-screen hidden>
+    <div class="panel">
+      <h2>בחרו דמות</h2>
+      <div class="cards" id="char-cards" role="radiogroup" aria-label="בחירת דמות"></div>
+      <div class="actions">
+        <button class="btn primary" id="btn-run">🏃 יאללה רצים!</button>
+        <button class="btn" type="button" data-go="nick">החלף כינוי</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- עצירה -->
+  <section id="screen-pause" class="screen" data-screen hidden>
+    <div class="panel narrow">
+      <h2>⏸ עצירה</h2>
+      <div class="actions column">
+        <button class="btn primary" id="btn-resume">המשך לרוץ</button>
+        <button class="btn" id="btn-quit">יציאה לתפריט</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- סוף משחק -->
+  <section id="screen-over" class="screen" data-screen hidden>
+    <div class="panel narrow">
+      <h2>💥 נפלת!</h2>
+      <div class="big-score" id="over-score">0</div>
+      <div class="over-stats">
+        <span>📏 <b id="over-distance">0</b> מ׳</span>
+        <span>🪙 <b id="over-coins">0</b></span>
+      </div>
+      <p id="over-best" class="muted"></p>
+      <p id="over-save" class="status"></p>
+      <div class="actions column">
+        <button class="btn primary" id="btn-again">🔁 שוב</button>
+        <button class="btn" data-go="select">החלף דמות</button>
+        <button class="btn" data-go="board">🏆 לוח מובילים</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- לוח מובילים -->
+  <section id="screen-board" class="screen" data-screen hidden>
+    <div class="panel narrow">
+      <h2>🏆 לוח המובילים</h2>
+      <ol class="board" id="board-list"></ol>
+      <p class="status" id="board-status"></p>
+      <div class="actions">
+        <button class="btn primary" data-go="nick">▶ שחק</button>
+        <button class="btn" data-go="start">לתפריט</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
