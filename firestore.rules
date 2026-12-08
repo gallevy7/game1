@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // מסמך שיא אחד לכל שחקן: scores/{uid}
+    function validScore(d) {
+      let fields = ['uid', 'nickname', 'score', 'distance', 'coins', 'character', 'updatedAt'];
+      return d.keys().hasOnly(fields)
+        && d.keys().hasAll(fields)
+        && d.uid == request.auth.uid
+        && d.nickname is string
+        && d.nickname.size() >= 2 && d.nickname.size() <= 16
+        && d.nickname.matches('^[A-Za-z0-9_א-ת][A-Za-z0-9_ א-ת]{0,14}[A-Za-z0-9_א-ת]$')
+        && d.score is int && d.score >= 0 && d.score <= 1000000
+        && d.distance is int && d.distance >= 0 && d.distance <= 1000000
+        && d.coins is int && d.coins >= 0 && d.coins <= 100000
+        && d.score <= d.distance + d.coins * 10 + 50
+        && d.character in ['hikari', 'ren', 'momo']
+        && d.updatedAt == request.time;
+    }
+
+    match /scores/{uid} {
+      // לוח המובילים ציבורי
+      allow read: if true;
+
+      // כתיבה רק למסמך של עצמך, עם נתונים תקינים
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && validScore(request.resource.data);
+
+      // עדכון רק כששוברים את השיא
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && validScore(request.resource.data)
+        && request.resource.data.score > resource.data.score;
+
+      allow delete: if false;
+    }
+
+    // כל השאר חסום
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
